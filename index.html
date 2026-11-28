@@ -1,41 +1,428 @@
+
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>回憶檔案庫</title>
+  <title>封存的檔案庫</title>
+
+  <!-- 載入 Supabase 官方 JavaScript SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
-    /* 設定整個頁面的基本外觀 */
+    /* 全站基本設定 */
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
+      background: #101010;
+      color: #e8dfc5;
+      font-family: "Noto Serif TC", serif;
       display: flex;
       justify-content: center;
       align-items: center;
-      background: #111;
-      color: #d6bd83;
-      font-family: "Noto Serif TC", serif;
+      padding: 24px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 460px;
+      text-align: center;
+      border: 1px solid #8e7545;
+      padding: 36px 24px;
+      background: #171717;
+    }
+
+    h1 {
+      font-size: 30px;
+      letter-spacing: 5px;
+      font-weight: normal;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #a58c5b;
+      font-size: 12px;
+      letter-spacing: 4px;
+      margin-bottom: 36px;
+    }
+
+    .description {
+      color: #b8ad94;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    /* 身分選擇按鈕 */
+    .group-button {
+      width: 100%;
+      padding: 16px;
+      margin: 8px 0;
+      background: transparent;
+      border: 1px solid #8e7545;
+      color: #e8dfc5;
+      font-size: 19px;
+      cursor: pointer;
+    }
+
+    .group-button.selected {
+      background: #8e7545;
+      color: #111;
+    }
+
+    /* 密碼輸入欄位 */
+    input {
+      width: 100%;
+      padding: 15px;
+      margin-top: 20px;
+      background: #222;
+      border: 1px solid #665738;
+      color: white;
+      font-size: 16px;
       text-align: center;
     }
-    /* 首頁內容區 */
-    .container {
-      padding: 30px;
+
+    /* 一般操作按鈕 */
+    .action-button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 18px;
+      background: #a58c5b;
+      border: none;
+      color: #111;
+      font-size: 16px;
+      cursor: pointer;
     }
-    h1 {
-      letter-spacing: 5px;
-      font-size: 30px;
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
-    p {
-      color: #c5c5c5;
-      letter-spacing: 2px;
+
+    /* 訊息顯示 */
+    #message {
+      color: #d6b978;
+      font-size: 14px;
+      margin-top: 18px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    /* 登入後的影片區域 */
+    #archivePage {
+      display: none;
+    }
+
+    video {
+      width: 100%;
+      margin-top: 20px;
+      background: black;
+    }
+
+    .archive-title {
+      color: #d6b978;
+      font-size: 22px;
+      margin-top: 24px;
+    }
+
+    .logout-button {
+      background: transparent;
+      border: 1px solid #8e7545;
+      color: #e8dfc5;
     }
   </style>
 </head>
+
 <body>
-  <div class="container">
-    <h1>回憶檔案庫</h1>
-    <p>MEMORY ARCHIVE</p>
-    <p>有些故事，值得再次開啟。</p>
-  </div>
+
+  <main class="container">
+
+    <!-- 登入首頁 -->
+    <section id="loginPage">
+      <h1>封存的檔案庫</h1>
+      <div class="subtitle">ARCHIVED FILES</div>
+
+      <p class="description">請選擇你的檔案存取資格</p>
+
+      <button class="group-button" onclick="selectGroup('28')">
+        28
+      </button>
+
+      <button class="group-button" onclick="selectGroup('29')">
+        29
+      </button>
+
+      <input
+        id="password"
+        type="password"
+        placeholder="請輸入專屬密碼"
+        autocomplete="current-password"
+      >
+
+      <button
+        id="loginButton"
+        class="action-button"
+        onclick="login()"
+      >
+        開啟封存檔案
+      </button>
+
+      <div id="message"></div>
+    </section>
+
+    <!-- 登入成功後的專屬頁面 -->
+    <section id="archivePage">
+      <h1>封存的檔案庫</h1>
+      <div class="subtitle">ARCHIVED FILES</div>
+
+      <div id="archiveGroup" class="archive-title"></div>
+
+      <p class="description">
+        檔案已成功解鎖，請查看保存的回憶。
+      </p>
+
+      <video
+        id="memoryVideo"
+        controls
+        playsinline
+      ></video>
+
+      <div id="videoMessage"></div>
+
+      <button
+        class="action-button logout-button"
+        onclick="logout()"
+      >
+        登出檔案庫
+      </button>
+    </section>
+
+  </main>
+
+  <script>
+    /* =========================================
+       第一部分：Supabase 專案連線設定
+       請將下方兩個範例文字換成自己的資料
+    ========================================= */
+
+    const SUPABASE_URL = "https://tietocxqnohvviqtncif.supabase.co/rest/v1/";
+
+    const SUPABASE_PUBLISHABLE_KEY =
+      "sb_publishable_G0XAy5QPQAsyQieg4oIQHQ_YJo5JC46v";
+
+    /* 建立 Supabase 連線 */
+    const client = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
+
+    /* =========================================
+       第二部分：兩組登入帳號
+       請將範例電子郵件換成自己的帳號
+       密碼由參與者在網站上自行輸入
+    ========================================= */
+
+    const ACCOUNT_EMAILS = {
+      "28": "alicepcsong@gmail.com",
+      "29": "sccc2808@gmail.com"
+    };
+
+    /* =========================================
+       第三部分：組別對應資料庫名稱
+       這裡保留之前已建立的資料庫設定
+    ========================================= */
+
+    const GROUP_DB_NAMES = {
+      "28": "同屆",
+      "29": "學妹"
+    };
+
+    /* =========================================
+       第四部分：兩組影片的私人儲存路徑
+    ========================================= */
+
+    const VIDEO_PATHS = {
+      "28": "28/video_642604176240542130-vbj7evei.mp4",
+      "29": "29/video_642604745509044738-drpFhG2r.mp4"
+    };
+
+    /* 記錄目前選擇的組別 */
+    let selectedGroup = null;
+
+    /* =========================================
+       第五部分：選擇身分
+    ========================================= */
+
+    function selectGroup(group) {
+      selectedGroup = group;
+
+      /* 更新按鈕的選取外觀 */
+      document.querySelectorAll(".group-button").forEach(button => {
+        button.classList.remove("selected");
+      });
+
+      event.currentTarget.classList.add("selected");
+
+      document.getElementById("message").textContent =
+        "已選擇 " + group + "，請輸入專屬密碼。";
+    }
+
+    /* =========================================
+       第六部分：登入及組別驗證
+    ========================================= */
+
+    async function login() {
+      const password =
+        document.getElementById("password").value.trim();
+
+      const message =
+        document.getElementById("message");
+
+      const loginButton =
+        document.getElementById("loginButton");
+
+      /* 確認是否選擇組別 */
+      if (!selectedGroup) {
+        message.textContent = "請先選擇 28 或 29。";
+        return;
+      }
+
+      /* 確認是否輸入密碼 */
+      if (!password) {
+        message.textContent = "請輸入專屬密碼。";
+        return;
+      }
+
+      /* 確認連線資料已經填寫 */
+      if (
+        SUPABASE_URL.includes("請貼上") ||
+        SUPABASE_PUBLISHABLE_KEY.includes("請貼上") ||
+        ACCOUNT_EMAILS[selectedGroup].includes("請填入")
+      ) {
+        message.textContent =
+          "網站連線資料尚未設定完成，請檢查程式碼。";
+        return;
+      }
+
+      loginButton.disabled = true;
+      message.textContent = "正在驗證檔案存取資格……";
+
+      try {
+        /* 使用所選組別對應的電子郵件登入 */
+        const { data, error } = await client.auth.signInWithPassword({
+          email: ACCOUNT_EMAILS[selectedGroup],
+          password: password
+        });
+
+        if (error) {
+          throw error;
+        }
+
+        /* 取得登入者在資料庫中的組別 */
+        const { data: profile, error: profileError } =
+          await client
+            .from("member_profiles")
+            .select("group_name")
+            .eq("user_id", data.user.id)
+            .single();
+
+        if (profileError) {
+          throw profileError;
+        }
+
+        /* 再次確認帳號所屬組別 */
+        if (profile.group_name !== GROUP_DB_NAMES[selectedGroup]) {
+          await client.auth.signOut();
+          throw new Error("帳號與所選組別不符。");
+        }
+
+        /* 取得該組影片的私人簽名網址 */
+        const { data: signedVideo, error: videoError } =
+          await client.storage
+            .from("team-memories")
+            .createSignedUrl(
+              VIDEO_PATHS[selectedGroup],
+              3600
+            );
+
+        if (videoError) {
+          throw videoError;
+        }
+
+        /* 隱藏登入頁面 */
+        document.getElementById("loginPage").style.display = "none";
+
+        /* 顯示專屬回憶頁面 */
+        document.getElementById("archivePage").style.display = "block";
+
+        document.getElementById("archiveGroup").textContent =
+          selectedGroup + " 號檔案";
+
+        /* 設定影片來源 */
+        const video = document.getElementById("memoryVideo");
+
+        video.src = signedVideo.signedUrl;
+        video.load();
+
+        /* 嘗試播放，若瀏覽器阻擋則由使用者點擊播放 */
+        const videoMessage =
+          document.getElementById("videoMessage");
+
+        videoMessage.textContent =
+          "若影片沒有自動播放，請點擊影片上的播放按鈕。";
+
+        video.play().catch(() => {
+          videoMessage.textContent =
+            "請點擊影片中央的播放按鈕開始播放。";
+        });
+
+      } catch (error) {
+        message.textContent =
+          "登入或讀取檔案失敗：\n" + error.message;
+      } finally {
+        loginButton.disabled = false;
+      }
+    }
+
+    /* =========================================
+       第七部分：登出功能
+    ========================================= */
+
+    async function logout() {
+      const video = document.getElementById("memoryVideo");
+
+      /* 停止影片並清除私人影片網址 */
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+
+      /* 登出 Supabase 帳號 */
+      const { error } = await client.auth.signOut();
+
+      if (error) {
+        document.getElementById("videoMessage").textContent =
+          "登出失敗：" + error.message;
+        return;
+      }
+
+      /* 回到登入畫面 */
+      document.getElementById("archivePage").style.display = "none";
+      document.getElementById("loginPage").style.display = "block";
+
+      document.getElementById("password").value = "";
+      document.getElementById("message").textContent = "";
+      document.getElementById("videoMessage").textContent = "";
+
+      selectedGroup = null;
+
+      document.querySelectorAll(".group-button").forEach(button => {
+        button.classList.remove("selected");
+      });
+    }
+  </script>
+
 </body>
 </html>
