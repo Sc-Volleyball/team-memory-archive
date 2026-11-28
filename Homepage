@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>回憶檔案庫</title>
+  <style>
+    /* 設定整個頁面的基本外觀 */
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #111;
+      color: #d6bd83;
+      font-family: "Noto Serif TC", serif;
+      text-align: center;
+    }
+    /* 首頁內容區 */
+    .container {
+      padding: 30px;
+    }
+    h1 {
+      letter-spacing: 5px;
+      font-size: 30px;
+    }
+    p {
+      color: #c5c5c5;
+      letter-spacing: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>回憶檔案庫</h1>
+    <p>MEMORY ARCHIVE</p>
+    <p>有些故事，值得再次開啟。</p>
+  </div>
+</body>
+</html>
