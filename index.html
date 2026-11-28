@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -349,8 +348,14 @@
             );
 
         if (videoError) {
-          throw videoError;
-        }
+  console.error("影片路徑：", VIDEO_PATHS[selectedGroup]);
+  console.error("Bucket：", "team-memories");
+  console.error("Storage 錯誤：", videoError);
+
+  throw new Error(
+    "影片讀取失敗：" + videoError.message
+  );
+}
 
         /* 隱藏登入頁面 */
         document.getElementById("loginPage").style.display = "none";
