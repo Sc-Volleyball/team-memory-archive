@@ -183,11 +183,16 @@
         檔案已成功解鎖，請查看保存的回憶。
       </p>
 
-      <video
-        id="memoryVideo"
-        controls
-        playsinline
-      ></video>
+      <!-- Google Drive 影片播放器 -->
+<iframe
+  id="memoryVideo"
+  width="100%"
+  height="480"
+  src=""
+  allow="autoplay"
+  allowfullscreen
+  style="border: none; border-radius: 8px;"
+></iframe>
 
       <div id="videoMessage"></div>
 
@@ -243,9 +248,10 @@
        第四部分：兩組影片的私人儲存路徑
     ========================================= */
 
+    // 各組專屬的 Google Drive 影片網址
     const VIDEO_PATHS = {
-      "28": "28/video_646999740529770871-1t8Dnfsm.mp4",
-      "29": "29/video_642604745509044738-drpFhG2r.mp4"
+      "28": "https://drive.google.com/file/d/1pxRk52vC4_PvMiaCpGzPP2BemOoDNI4H/preview",
+      "29": "請填入29組的Google Drive預覽網址"
     };
 
     /* 記錄目前選擇的組別 */
@@ -338,24 +344,17 @@
           throw new Error("帳號與所選組別不符。");
         }
 
-        /* 取得該組影片的私人簽名網址 */
-        const { data: signedVideo, error: videoError } =
-          await client.storage
-            .from("team-memories")
-            .createSignedUrl(
-              VIDEO_PATHS[selectedGroup],
-              3600
-            );
+       // 取得目前組別對應的 Google Drive 影片網址
+        const videoUrl = VIDEO_PATHS[selectedGroup];
 
-        if (videoError) {
-  console.error("影片路徑：", VIDEO_PATHS[selectedGroup]);
-  console.error("Bucket：", "team-memories");
-  console.error("Storage 錯誤：", videoError);
+        // 確認目前組別有設定影片網址
+        if (!videoUrl || !videoUrl.startsWith("https://drive.google.com/")) {
+          throw new Error("目前組別尚未設定有效的 Google Drive 影片網址");
+        }
 
-  throw new Error(
-    "影片讀取失敗：" + videoError.message
-  );
-}
+        // 將 Google Drive 影片網址載入播放器
+        const videoPlayer = document.getElementById("memoryVideo");
+        videoPlayer.src = videoUrl;
 
         /* 隱藏登入頁面 */
         document.getElementById("loginPage").style.display = "none";
@@ -413,6 +412,17 @@
         return;
       }
 
+      // 登出成功後，清除目前播放器中的影片
+      const videoPlayer = document.getElementById("memoryVideo");
+      videoPlayer.src = "";
+      videoPlayer.removeAttribute("src");
+
+      // 清除影片載入狀態
+      videoPlayer.load();
+
+      // 清除影片提示文字
+      document.getElementById("videoMessage").textContent = "";
+      
       /* 回到登入畫面 */
       document.getElementById("archivePage").style.display = "none";
       document.getElementById("loginPage").style.display = "block";
