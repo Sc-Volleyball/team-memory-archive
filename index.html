@@ -396,52 +396,53 @@
       }
     }
 
+    
     /* =========================================
-       第七部分：登出功能
+    第七部分：登出功能
     ========================================= */
 
     async function logout() {
-      const video = document.getElementById("memoryVideo");
+      /* 取得 Google Drive iframe 播放器 */
+      const videoPlayer = document.getElementById("memoryVideo");
 
-      /* 停止影片並清除私人影片網址 */
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
+      /* 清除影片網址，停止目前的播放 */
+      videoPlayer.src = "about:blank";
+      videoPlayer.removeAttribute("src");
 
       /* 登出 Supabase 帳號 */
       const { error } = await client.auth.signOut();
 
+      /* 如果登出失敗，顯示錯誤訊息 */
       if (error) {
         document.getElementById("videoMessage").textContent =
           "登出失敗：" + error.message;
         return;
       }
 
-      // 登出成功後，清除目前播放器中的影片
-      const videoPlayer = document.getElementById("memoryVideo");
-      videoPlayer.src = "";
-      videoPlayer.removeAttribute("src");
-
-      // 清除影片載入狀態
-      videoPlayer.load();
-
-      // 清除影片提示文字
+      /* 清除影片提示文字 */
       document.getElementById("videoMessage").textContent = "";
-      
-      /* 回到登入畫面 */
+
+      /* 隱藏回憶頁面 */
       document.getElementById("archivePage").style.display = "none";
+
+      /* 顯示登入頁面 */
       document.getElementById("loginPage").style.display = "block";
 
+      /* 清空密碼欄位 */
       document.getElementById("password").value = "";
-      document.getElementById("message").textContent = "";
-      document.getElementById("videoMessage").textContent = "";
 
+      /* 清除登入訊息 */
+      document.getElementById("message").textContent = "";
+
+      /* 清除目前選擇的組別 */
       selectedGroup = null;
 
+      /* 清除所有組別按鈕的選取外觀 */
       document.querySelectorAll(".group-button").forEach(button => {
         button.classList.remove("selected");
       });
     }
+
   </script>
 
 </body>
